@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: Smart Expense Tracker REST API
+  description: A simple and clean REST API for tracking personal expenses, built with Node.js and Express.js.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /expenses:
+    post:
+      summary: Add a new expense
+      description: Validates inputs and stores a new expense. The server generates a unique UUID for the expense.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewExpense'
+      responses:
+        '201':
+          description: Expense created successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/Expense'
+        '400':
+          description: Validation failure or invalid body formatting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Get all expenses
+      description: Retrieves a list of expenses. Can be filtered by category.
+      parameters:
+        - name: category
+          in: query
+          description: Category name to filter expenses (case-insensitive)
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successfully retrieved list of expenses.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  results:
+                    type: integer
+                    example: 2
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Expense'
+
+  /expenses/total:
+    get:
+      summary: Calculate total expense amount
+      description: Returns the sum total of all expenses. Supports optional category filtering.
+      parameters:
+        - name: category
+          in: query
+          description: Category name to filter totals (case-insensitive)
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successfully calculated total.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      total:
+                        type: number
+                        format: float
+                        example: 125.50
+                      category:
+                        type: string
+                        example: food
+        '400':
+          description: Invalid query parameters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /expenses/{id}:
+    delete:
+      summary: Delete an expense by ID
+      description: Deletes an expense item matched by its UUID.
+      parameters:
+        - name: id
+          in: path
+          description: UUID of the expense to delete
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Expense deleted successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Expense deleted successfully.
+        '400':
+          description: Invalid UUID format provided.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Expense with the given UUID was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    NewExpense:
+      type: object
+      required:
+        - title
+        - amount
+        - category
+        - date
+      properties:
+        title:
+          type: string
+          example: Grocery Shopping
+        amount:
+          type: number
+          format: float
+          minimum: 0.01
+          example: 45.99
+        category:
+          type: string
+          example: Food
+        date:
+          type: string
+          format: date
+          example: "2026-08-01"
+
+    Expense:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: a0b1c2d3-e4f5-6789-0123-456789abcdef
+        - $ref: '#/components/schemas/NewExpense'
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: fail
+        message:
+          type: string
+          example: Field 'title' is required.
